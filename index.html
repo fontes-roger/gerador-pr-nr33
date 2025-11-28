@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Resgate - NR 33 (Sistema Editável)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Estilos base */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Utilitários de Tabela/Grade */
+        .sheet-row { display: flex; border-bottom: 1px solid #9ca3af; }
+        .sheet-row:last-child { border-bottom: none; }
+        
+        .sheet-col { 
+            padding: 0.5rem; 
+            border-right: 1px solid #9ca3af; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center;
+        }
+        .sheet-col:last-child { border-right: none; }
+        
+        .sheet-header { 
+            background-color: #e0f2fe; /* blue-100 */
+            color: #1e3a8a; /* blue-900 */
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            padding: 0.5rem;
+            border-top: 2px solid #1e3a8a;
+            border-bottom: 1px solid #9ca3af;
+        }
+
+        .input-cell {
+            width: 100%;
+            background: transparent;
+            outline: none;
+            font-size: 0.9rem;
+            color: #1f2937;
+        }
+
+        /* Estilo sutil para inputs do cabeçalho */
+        .header-input {
+            background: transparent;
+            border-bottom: 1px dotted #ccc;
+            width: 100%;
+            outline: none;
+            color: #333;
+            font-weight: normal;
+        }
+        .header-input:focus { border-bottom: 1px solid #1e3a8a; }
+        
+        .label-cell {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #6b7280;
+            text-transform: uppercase;
+            margin-bottom: 0.1rem;
+        }
+
+        /* Checkbox Customizado Compacto */
+        .check-group { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.2rem; }
+        .check-group input { accent-color: #1e3a8a; }
+        .check-group label { font-size: 0.75rem; line-height: 1; }
+
+        /* Estilos para impressão */
+        @media print {
+            @page { size: A4; margin: 0.5cm; }
+            body { 
+                print-color-adjust: exact; 
+                -webkit-print-color-adjust: exact; 
+                background-color: white; 
+                padding: 0 !important;
+                font-size: 9px; 
+            }
+            .no-print { display: none !important; }
+            .main-container {
+                width: 100% !important;
+                box-shadow: none !important;
+                border: 2px solid #000 !important;
+                margin: 0 !important;
+            }
+            .sheet-header { background-color: #e0f2fe !important; }
+            input { font-family: 'Courier New', monospace; }
+            
+            /* Remove bordas de input na impressão para parecer texto fixo */
+            .header-input { border-bottom: none !important; }
+
+            /* Classe para forçar quebra de página na impressão */
+            .page-break { 
+                page-break-before: always; 
+                break-before: page;
+                margin-top: 20px; 
+                border-top: 2px solid #1e3a8a !important; 
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-200 p-4 md:p-8 text-gray-800">
+
+    <!-- Container estilo Folha de Papel -->
+    <div class="main-container max-w-5xl mx-auto bg-white shadow-xl border-2 border-gray-800">
+        
+        <!-- CABEÇALHO EDITÁVEL -->
+        <header class="flex border-b-2 border-gray-800">
+            <!-- Logo Uploadável -->
+            <div class="w-32 p-2 flex flex-col items-center justify-center border-r border-gray-800 cursor-pointer hover:bg-gray-50 transition group" onclick="document.getElementById('logoInput').click()" title="Clique para alterar a logo">
+                <img id="logoPreview" src="image_f0e2d1.png" alt="Logo" class="max-h-16 max-w-full object-contain">
+                <span class="text-[8px] text-gray-400 mt-1 group-hover:text-blue-600 no-print"><i class="fa-solid fa-pen"></i> Alterar Logo</span>
+                <input type="file" id="logoInput" accept="image/*" class="hidden" onchange="previewLogo(this)">
+            </div>
+            
+            <!-- Título -->
+            <div class="flex-1 flex flex-col justify-center items-center bg-blue-900 text-white p-2 border-r border-gray-800">
+                <h1 class="text-2xl font-bold uppercase tracking-wider text-center">Plano de Resgate</h1>
+                <p class="text-xs uppercase tracking-widest mt-1">Conformidade NR-33</p>
+            </div>
+            
+            <!-- Info Doc Editável -->
+            <div class="w-48 text-[10px] p-2 flex flex-col justify-center bg-white gap-1">
+                <div class="flex items-center gap-1">
+                    <span class="font-bold w-8">Doc:</span> 
+                    <input type="text" id="h_doc" value="FMG 6020-01537" class="header-input">
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="font-bold w-8">Rev:</span> 
+                    <input type="text" id="h_rev" value="2.0" class="header-input">
+                </div>
+                <div class="flex items-center gap-1">
+                    <span class="font-bold w-8">Data:</span> 
+                    <input type="date" id="h_data" value="2023-03-20" class="header-input">
+                </div>
+            </div>
+        </header>
+        
+        <!-- CORPO DA PLANILHA -->
+        <form id="resgateForm">
+            
+            <!-- SEÇÃO 1: DADOS GERAIS -->
+            <div class="sheet-header">Dados Gerais</div>
+            <div class="sheet-row">
+                <div class="sheet-col w-1/3">
+                    <label class="label-cell">Unidade</label>
+                    <input type="text" id="d_unidade" class="input-cell">
+                </div>
+                <div class="sheet-col w-1/3">
+                    <label class="label-cell">Ativo</label>
+                    <input type="text" id="d_ativo" class="input-cell">
+                </div>
+                <div class="sheet-col w-1/3">
+                    <label class="label-cell">Área</label>
+                    <input type="text" id="d_area" class="input-cell">
+                </div>
+            </div>
+            <div class="sheet-row">
+                <div class="sheet-col w-2/3">
+                    <label class="label-cell">Local ou Equipamento</label>
+                    <input type="text" id="d_local" class="input-cell">
+                </div>
+                <div class="sheet-col w-1/3 bg-yellow-50">
+                    <label class="label-cell text-yellow-800">Número do Plano</label>
+                    <input type="text" id="d_numero" class="input-cell font-mono font-bold text-yellow-900" placeholder="FMG-0000">
+                </div>
+            </div>
+
+            <!-- SEÇÃO 2: GRID TÉCNICO -->
+            <div class="sheet-row">
+                <!-- Coluna Esquerda: Dados Técnicos -->
+                <div class="w-1/2 border-r border-gray-400">
+                    
+                    <div class="sheet-header">Características do Espaço Confinado</div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Altura interna:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="c_altura" class="input-cell text-right" placeholder="m"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Qtd. de BVs:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="c_bvs" class="input-cell text-right"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Diâmetro BVs:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="c_diametro" class="input-cell text-right"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-1/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Produto:</span></div>
+                        <div class="sheet-col w-2/3"><input type="text" id="c_produto" class="input-cell"></div>
+                    </div>
+
+                    <div class="sheet-header border-t border-gray-400">Características Trabalho em Altura</div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Plataforma Andaime:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="t_andaime" class="input-cell text-right" placeholder="N/A"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Plataforma Equip.:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="t_equip" class="input-cell text-right" placeholder="N/A"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Acesso Cordas:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="t_cordas" class="input-cell text-right" placeholder="N/A"></div>
+                    </div>
+                    <div class="sheet-row">
+                        <div class="sheet-col w-2/3 flex justify-center"><span class="text-xs font-bold text-gray-600">Outros:</span></div>
+                        <div class="sheet-col w-1/3"><input type="text" id="t_outros" class="input-cell text-right"></div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Desenho -->
+                <div class="w-1/2 flex flex-col">
+                    <div class="sheet-header border-l border-gray-400">Croqui / Imagem do Local</div>
+                    <div class="flex-1 bg-white flex items-center justify-center border-l border-gray-400 p-4 relative group cursor-pointer" onclick="document.getElementById('croquiInput').click()">
+                        <!-- Placeholder visível se não houver imagem -->
+                        <div id="croquiPlaceholder" class="text-center text-gray-300">
+                            <i class="fa-regular fa-image text-4xl mb-2"></i>
+                            <p class="text-xs">Clique para adicionar imagem do local</p>
+                        </div>
+                        <!-- Imagem do Croqui -->
+                        <img id="croquiPreview" class="absolute inset-0 w-full h-full object-contain hidden bg-white">
+                        <input type="file" id="croquiInput" accept="image/*" class="hidden" onchange="previewImage(this, 'croquiPreview', 'croquiPlaceholder')">
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 3: EMERGÊNCIA -->
+            <div class="sheet-header border-t-2 border-gray-800">Acionamento de Emergência</div>
+            <div class="sheet-row bg-red-50">
+                <div class="sheet-col w-1/5">
+                    <label class="label-cell text-red-700">Equipe</label>
+                    <div class="check-group"><input type="checkbox" id="e_interna"> <label>Interna</label></div>
+                    <div class="check-group"><input type="checkbox" id="e_externa"> <label>Externa</label></div>
+                </div>
+                <div class="sheet-col w-1/5">
+                    <label class="label-cell text-red-700">Rádio Canal</label>
+                    <input type="text" id="e_radio" class="input-cell border-b border-red-200">
+                </div>
+                <div class="sheet-col w-1/5">
+                    <label class="label-cell text-red-700">Ramal</label>
+                    <div class="font-mono text-sm font-bold text-red-800 mt-1">1111 / 2530</div>
+                </div>
+                <div class="sheet-col w-1/5">
+                    <label class="label-cell text-red-700">Outro</label>
+                    <input type="text" id="e_outro" class="input-cell border-b border-red-200">
+                </div>
+                <div class="sheet-col w-1/5">
+                    <label class="label-cell text-red-700">Tempo Estimado</label>
+                    <input type="text" id="e_tempo" class="input-cell font-bold text-red-800" placeholder="00 min">
+                </div>
+            </div>
+
+            <!-- SEÇÃO 4: VERIFICAÇÃO 1º ACESSO (Com Assinatura Intermediária) -->
+            <div class="sheet-header border-t-2 border-gray-800">Verificação para Primeiro Acesso</div>
+            <div class="sheet-row">
+                <div class="sheet-col w-full p-0">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="bg-gray-100 border-b border-gray-300">
+                                <th class="text-left p-2">Item</th>
+                                <th class="w-10 text-center border-l border-gray-300">SIM</th>
+                                <th class="w-10 text-center border-l border-gray-300">NÃO</th>
+                                <th class="w-10 text-center border-l border-gray-300">NA</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <!-- Helper para gerar linhas da tabela -->
+                            <script>
+                                const items = [
+                                    "Possui ponto de ancoragem?", "Ponto de ancoragem pau de carga?", "Acesso seguro até o E.C?",
+                                    "Iluminação adequada?", "O local está desobstruído?", "Recursos para o resgate disponíveis?"
+                                ];
+                                items.forEach((item, idx) => {
+                                    document.write(`
+                                    <tr>
+                                        <td class="p-1 pl-2">${item}</td>
+                                        <td class="text-center border-l"><input type="radio" name="v_${idx}" value="s" id="v_${idx}_s"></td>
+                                        <td class="text-center border-l"><input type="radio" name="v_${idx}" value="n" id="v_${idx}_n"></td>
+                                        <td class="text-center border-l"><input type="radio" name="v_${idx}" value="na" id="v_${idx}_na"></td>
+                                    </tr>`);
+                                });
+                            </script>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="sheet-row bg-yellow-50">
+                <div class="sheet-col w-2/3 text-center">
+                    <span class="text-xs font-bold text-red-700 uppercase">⚠ A atividade NÃO poderá ser realizada se houver marcação "NÃO"!</span>
+                </div>
+                <div class="sheet-col w-1/3 border-l border-gray-300 flex-row gap-2 items-end">
+                    <span class="text-[10px] font-bold">Avaliador:</span>
+                    <input type="text" id="v_avaliador" class="flex-1 border-b border-gray-400 text-xs outline-none">
+                </div>
+            </div>
+
+
+            <!-- SEÇÃO 5: CHECKLISTS DE PERIGOS E TÉCNICAS (QUEBRA DE PÁGINA AQUI) -->
+             <div class="sheet-row border-t-2 border-gray-800 page-break">
+                <!-- Coluna Esquerda: Perigos -->
+                <div class="w-1/2 border-r border-gray-400">
+                    <div class="sheet-header bg-gray-100 text-gray-800 border-t-0">Perigos Associados</div>
+                    <div class="p-2 grid grid-cols-2 gap-1 bg-white">
+                        <div class="check-group"><input type="checkbox" id="p_apri"> <label>Aprisionamento</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_elec"> <label>Eletricidade</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_expl"> <label>Explosão</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_queda_m"> <label>Queda mesmo nível</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_impacto"> <label>Queda de Objeto</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_oxi"> <label>O2 Deficiente</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_queda_d"> <label>Queda nível dif.</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_prod"> <label>Prod. Perigoso</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_mob"> <label>Mobilidade Restrita</label></div>
+                        <div class="check-group"><input type="checkbox" id="p_lum"> <label>Baixa Luminosidade</label></div>
+                        <div class="col-span-2 flex items-center gap-1 border-t border-gray-200 mt-1 pt-1">
+                            <label class="text-[10px] font-bold">Outro:</label>
+                            <input type="text" id="p_outro" class="flex-1 border-b border-gray-300 text-xs outline-none">
+                        </div>
+                    </div>
+                </div>
+                <!-- Coluna Direita: Técnicas -->
+                <div class="w-1/2">
+                    <div class="sheet-header bg-gray-100 text-gray-800 border-t-0">Técnicas de Resgate</div>
+                    <div class="p-2 grid grid-cols-2 gap-1 bg-white">
+                        <div class="check-group"><input type="checkbox" id="tec_auto"> <label>Auto-resgate</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_vert"> <label>Vertical</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_mec"> <label>Vant. Mecânica</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_pta"> <label>Uso de PTA</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_ext"> <label>Interv. Externa</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_hori"> <label>Horizontal</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_desc"> <label>Descensão Assist.</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_cesto"> <label>Cesto Aéreo</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_int"> <label>Interv. Interna</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_trans"> <label>Transp. Manual</label></div>
+                        <div class="check-group"><input type="checkbox" id="tec_ctrl"> <label>Desc. Controlada</label></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 6: DESCRIÇÃO -->
+            <div class="sheet-header border-t-2 border-gray-800">Descrição das Etapas de Salvamento e Resgate</div>
+            <div class="sheet-row">
+                <textarea id="desc_etapas" class="w-full h-24 p-2 text-sm outline-none resize-none" placeholder="Descreva aqui o passo a passo..."></textarea>
+            </div>
+
+            <!-- SEÇÃO 7: EQUIPAMENTOS (3 COLUNAS) -->
+            <div class="sheet-header border-t-2 border-gray-800">Equipamentos Pessoais / Coletivos e Sistema</div>
+            <div class="sheet-row">
+                <!-- Coluna 1: Ancoragem -->
+                <div class="sheet-col w-1/3">
+                    <div class="label-cell mb-1 border-b border-gray-300">Ancoragem</div>
+                    <div class="space-y-1">
+                        <div class="check-group"><input type="checkbox" id="anc_fisica"> <label>Estrutura "À prova de bomba"</label></div>
+                        <div class="check-group"><input type="checkbox" id="anc_metal"> <label>Estrutura metálica</label></div>
+                        <div class="check-group"><input type="checkbox" id="anc_concreto"> <label>Estrutura de concreto</label></div>
+                        <div class="check-group"><input type="checkbox" id="anc_tripe"> <label>Tripé de Resgate</label></div>
+                        <div class="check-group"><input type="checkbox" id="anc_andaime"> <label>Ponto Ancor. Andaime</label></div>
+                        <div class="check-group"><input type="checkbox" id="anc_serie"> <label>Equalizada Série/Simples</label></div>
+                        <div class="flex items-center gap-1"><label class="text-[9px]">Outro:</label><input type="text" id="anc_outro" class="w-16 border-b text-[10px]"></div>
+                    </div>
+                </div>
+                <!-- Coluna 2: Materiais -->
+                <div class="sheet-col w-1/3">
+                    <div class="label-cell mb-1 border-b border-gray-300">Materiais Rígidos e Flexíveis</div>
+                    <div class="space-y-1">
+                        <div class="check-group"><input type="checkbox" id="mat_mosq"> <label>Mosquetão</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_anel"> <label>Anel de fita</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_fitas"> <label>Fitas de conexão</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_freio"> <label>Freio auto blocante</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_polias"> <label>Polias</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_bloq"> <label>Bloqueador</label></div>
+                        <div class="check-group"><input type="checkbox" id="mat_placa"> <label>Placa de ancoragem</label></div>
+                    </div>
+                </div>
+                <!-- Coluna 3: Sistema -->
+                <div class="sheet-col w-1/3">
+                    <div class="label-cell mb-1 border-b border-gray-300">Sistema de Movimentação</div>
+                    <div class="space-y-1">
+                        <div class="check-group"><input type="checkbox" id="sys_red"> <label>Redução (3x1 / 4x1)</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_bloco"> <label>Em bloco c/ recup.</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_trava"> <label>Trava quedas Resg.</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_bkp"> <label>Corda de backup</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_z"> <label>Sistema em "Z"</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_cavalo"> <label>Sistema cavalo</label></div>
+                        <div class="check-group"><input type="checkbox" id="sys_desc"> <label>Sistema descensão</label></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO 8: DEMAIS RECURSOS -->
+            <div class="sheet-header border-t border-gray-300">Demais Recursos para Equipe de Emergência</div>
+            <div class="sheet-row">
+                <div class="w-full grid grid-cols-4 gap-2 p-2 bg-white">
+                    <div class="check-group"><input type="checkbox" id="rec_ilum"> <label>Ilum. Emergência</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_resp"> <label>Resp. Autônomo</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_cil"> <label>Cilindro Escape</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_ar"> <label>Ar mandado/cesto</label></div>
+                    
+                    <div class="check-group"><input type="checkbox" id="rec_radio"> <label>Rádio Comunic.</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_lant"> <label>Lanterna Portátil</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_tri"> <label>Triângulo Evac.</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_imob"> <label>Imob. Coluna</label></div>
+                    
+                    <div class="check-group"><input type="checkbox" id="rec_maca"> <label>Maca/Prancha</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_kit"> <label>Kit 1º Socorros</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_env"> <label>Maca Envelope</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_cinto"> <label>Cinto Segurança</label></div>
+                    
+                    <div class="check-group"><input type="checkbox" id="rec_y"> <label>Talabarte "Y"</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_quim"> <label>Roupa Quím.</label></div>
+                    <div class="check-group"><input type="checkbox" id="rec_vap"> <label>Roupa Vapor</label></div>
+                    <div class="flex items-center gap-1"><label class="text-[9px]">Outro:</label><input type="text" id="rec_outro" class="w-16 border-b text-[10px]"></div>
+                </div>
+            </div>
+
+            <!-- RODAPÉ: ELABORADO POR -->
+            <footer class="sheet-row mt-4 border-t-2 border-gray-800 pt-4 pb-8 bg-gray-50">
+                <div class="sheet-col w-1/3 border-none items-center">
+                    <input type="text" id="elab_nome" class="w-full text-center border-b border-gray-800 mb-1 outline-none bg-transparent">
+                    <span class="text-xs font-bold text-gray-500 uppercase">Elaborado Por (Nome)</span>
+                </div>
+                <div class="sheet-col w-1/3 border-none items-center">
+                    <input type="text" id="elab_mat" class="w-full text-center border-b border-gray-800 mb-1 outline-none bg-transparent">
+                    <span class="text-xs font-bold text-gray-500 uppercase">Matrícula</span>
+                </div>
+                <div class="sheet-col w-1/3 border-none items-center">
+                    <input type="date" id="elab_data" class="w-full text-center border-b border-gray-800 mb-1 outline-none bg-transparent">
+                    <span class="text-xs font-bold text-gray-500 uppercase">Data</span>
+                </div>
+            </footer>
+        </form>
+
+        <!-- BOTÕES DE AÇÃO (Tela) -->
+        <div class="bg-gray-100 p-4 border-t border-gray-300 flex justify-center gap-4 no-print">
+            <button onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-6 rounded shadow flex items-center gap-2" title="Imprimir ou Salvar como PDF">
+                <i class="fa-solid fa-print"></i> Imprimir / PDF
+            </button>
+            <button onclick="saveData()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded shadow flex items-center gap-2" title="Baixar arquivo de dados para backup">
+                <i class="fa-solid fa-download"></i> Salvar Dados (.json)
+            </button>
+            <button onclick="document.getElementById('loadInput').click()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded shadow flex items-center gap-2" title="Carregar arquivo de dados salvo anteriormente">
+                <i class="fa-solid fa-upload"></i> Carregar Dados
+            </button>
+            <input type="file" id="loadInput" accept=".json" class="hidden" onchange="loadData(this)">
+        </div>
+    </div>
+
+    <!-- Script de Funcionalidades -->
+    <script>
+        // Função para Pré-visualizar a Logo e o Croqui (sem enviar para servidor)
+        function previewLogo(input) {
+            previewImage(input, 'logoPreview', null);
+        }
+
+        function previewImage(input, imgId, placeholderId) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(imgId);
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    
+                    if(placeholderId) {
+                        document.getElementById(placeholderId).classList.add('hidden');
+                    }
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- SISTEMA DE SALVAR/CARREGAR (Backup/Restore em JSON) ---
+
+        // Coleta todos os dados do formulário e salva em um arquivo JSON
+        function saveData() {
+            const data = {};
+            
+            // 1. Inputs de Texto, Data e Textarea
+            document.querySelectorAll('input[type="text"], input[type="date"], textarea').forEach(el => {
+                if (el.id) data[el.id] = el.value;
+            });
+
+            // 2. Checkboxes e Radios
+            document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(el => {
+                if (el.id) data[el.id] = el.checked;
+            });
+
+            // 3. Imagens (Base64) - Essencial para restaurar o estado visual completo
+            const logoImg = document.getElementById('logoPreview');
+            if (logoImg && logoImg.src.startsWith('data:')) data['logo_img'] = logoImg.src;
+
+            const croquiImg = document.getElementById('croquiPreview');
+            if (croquiImg && croquiImg.src.startsWith('data:')) data['croqui_img'] = croquiImg.src;
+
+            // Cria o arquivo para download
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' }); 
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Dados_Resgate_${new Date().toISOString().slice(0,10)}.json`; 
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Lê o arquivo JSON e preenche o formulário
+        function loadData(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        
+                        // Restaura Inputs
+                        for (const [key, value] of Object.entries(data)) {
+                            // Ignora chaves de imagem por enquanto
+                            if (key === 'logo_img' || key === 'croqui_img') continue;
+
+                            const el = document.getElementById(key);
+                            if (el) {
+                                if (el.type === 'checkbox' || el.type === 'radio') {
+                                    el.checked = value;
+                                } else {
+                                    el.value = value;
+                                }
+                            }
+                        }
+
+                        // Restaura Imagens
+                        if (data['logo_img']) {
+                            const img = document.getElementById('logoPreview');
+                            img.src = data['logo_img'];
+                            img.classList.remove('hidden');
+                        }
+                        if (data['croqui_img']) {
+                            const img = document.getElementById('croquiPreview');
+                            img.src = data['croqui_img'];
+                            img.classList.remove('hidden');
+                            document.getElementById('croquiPlaceholder').classList.add('hidden');
+                        }
+
+                        alert('Dados carregados com sucesso!');
+                    } catch (err) {
+                        alert('Erro ao ler o arquivo. Certifique-se de que é um arquivo .json válido gerado por este sistema.');
+                        console.error(err);
+                    }
+                };
+                reader.readAsText(input.files[0]);
+            }
+            // Limpa o input para permitir recarregar o mesmo arquivo se necessário
+            input.value = '';
+        }
+    </script>
+
+</body>
+</html>
